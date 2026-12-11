@@ -35,7 +35,7 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  const server = await registerRoutes(app);
+  const server = createServer(app);
 
   // Port d’écoute (par défaut 5000)
   const port = parseInt(process.env.PORT || "5000", 10);
@@ -44,7 +44,6 @@ app.use((req, res, next) => {
     console.log(`Serving on http://127.0.0.1:${port}`);
   });
 
-  // Optionnel : gestion explicite des erreurs
   server.on("error", (err: any) => {
     if (err.code === "EADDRINUSE") {
       console.error(`❌ Port ${port} déjà utilisé`);
