@@ -4,3 +4,9 @@ dist
 server/public
 *.tar.gz
 .local/
+
+# Local environment files; commit only sanitized examples
+.env
+.env.*
+!.env.example
+!.env.*.example
