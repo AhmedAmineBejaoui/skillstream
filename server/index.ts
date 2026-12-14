@@ -35,7 +35,7 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  const server = createServer(app);
+  const server = await registerRoutes(app);
 
   // Port d’écoute (par défaut 5000)
   const port = parseInt(process.env.PORT || "5000", 10);
