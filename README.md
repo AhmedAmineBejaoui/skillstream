@@ -1,3 +1,30 @@
+<!-- portfolio-language-guide -->
+# skillstream
+
+**English** · [Deutsch](#deutsch) · [Français](#français)
+
+Explore the skillstream source code and existing documentation. · TypeScript
+
+<details>
+<summary>Deutsch</summary>
+
+## Deutsch
+
+Quellcode und vorhandene Dokumentation von skillstream entdecken. · TypeScript
+
+</details>
+
+<details>
+<summary>Français</summary>
+
+## Français
+
+Découvrir le code source et la documentation existante de skillstream. · TypeScript
+
+</details>
+
+---
+
 # SkillStream — TypeScript Backend
 
 An Express-based backend project organized around API development, database access and supporting integrations.
