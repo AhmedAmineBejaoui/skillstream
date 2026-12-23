@@ -78,3 +78,9 @@ npm run dev
 The presence of a dependency does **not** guarantee a fully configured, deployed integration. Test authentication, payments and data handling before any public deployment.
 
 **Author:** [Ahmed Amin Bejaoui](https://github.com/AhmedAmineBejaoui)
+
+## Security boundaries
+- Public registration creates student accounts only. An existing authorized administrative process must provision privileged accounts; review any previously created privileged users before using these controls.
+- Creating blog posts and sending newsletter campaigns require an authenticated administrator. Payment confirmation is scoped to the authenticated order owner, returning not found for another user's order.
+- API logs contain method, static route template, response status and duration, without raw URLs, tokens, bodies, or error objects. Unexpected 5xx failures return a generic message. If investigating historical logs, restrict access and follow your organization's incident procedures.
+- Focused regression tests: `node --test tests/security.test.mjs` (Node 24). Real MySQL, Stripe, mail and deployment compatibility must still be verified separately in a test environment.

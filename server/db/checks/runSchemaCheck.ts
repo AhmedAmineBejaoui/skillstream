@@ -2,9 +2,9 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import mysql from 'mysql2/promise';
+import mysql, { type RowDataPacket } from 'mysql2/promise';
 import 'dotenv/config';
-import expectedSchema from './expectedSchema.js';
+import expectedSchema, { type TableSpec } from './expectedSchema.js';
 import { pool } from '../../db.js';
 
 
@@ -13,7 +13,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const snapshotsDir = path.resolve(__dirname, 'snapshots');
 
-interface ColumnRow {
+interface ColumnRow extends RowDataPacket {
   COLUMN_NAME: string;
   COLUMN_TYPE: string;
   IS_NULLABLE: string;
@@ -76,7 +76,7 @@ async function fetchConstraints(conn: mysql.Connection, db: string, table: strin
   return data;
 }
 
-async function checkTable(conn: mysql.Connection, db: string, table: string, spec: any): Promise<TableReport> {
+async function checkTable(conn: mysql.Connection, db: string, table: string, spec: TableSpec): Promise<TableReport> {
   const [existsRows] = await conn.query<any>(
     'SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?',
     [db, table]
@@ -136,8 +136,9 @@ async function checkTable(conn: mysql.Connection, db: string, table: string, spe
       const hasUnique = constraints.uniqueKeys.some(u => u.columns.length === 1 && u.columns[0] === colName);
       if (!hasUnique) diffs.push(`unique constraint missing on ${colName}`);
     }
-    if (colSpec.fk) {
-      const fkFound = constraints.foreignKeys.some(fk => fk.columns.length === 1 && fk.columns[0] === colName && fk.referencedTable === colSpec.fk.table && fk.referencedColumns[0] === colSpec.fk.column && (!colSpec.fk.onDelete || fk.deleteRule === colSpec.fk.onDelete));
+    const foreignKey = colSpec.fk;
+    if (foreignKey) {
+      const fkFound = constraints.foreignKeys.some(fk => fk.columns.length === 1 && fk.columns[0] === colName && fk.referencedTable === foreignKey.table && fk.referencedColumns[0] === foreignKey.column && (!foreignKey.onDelete || fk.deleteRule === foreignKey.onDelete));
       if (!fkFound) diffs.push(`foreign key mismatch on ${colName}`);
     }
   }
@@ -172,63 +173,63 @@ async function main() {
     });
     const db = process.env.DB_NAME as string;
     // AUDIT:Database Schema -> users
-    reports['users'] = await checkTable(conn, db, 'users', (expectedSchema as any)['users']);
+    reports['users'] = await checkTable(conn, db, 'users', expectedSchema['users']);
     // AUDIT:Database Schema -> user_profiles
-    reports['user_profiles'] = await checkTable(conn, db, 'user_profiles', (expectedSchema as any)['user_profiles']);
+    reports['user_profiles'] = await checkTable(conn, db, 'user_profiles', expectedSchema['user_profiles']);
     // AUDIT:Database Schema -> categories
-    reports['categories'] = await checkTable(conn, db, 'categories', (expectedSchema as any)['categories']);
+    reports['categories'] = await checkTable(conn, db, 'categories', expectedSchema['categories']);
     // AUDIT:Database Schema -> instructors
-    reports['instructors'] = await checkTable(conn, db, 'instructors', (expectedSchema as any)['instructors']);
+    reports['instructors'] = await checkTable(conn, db, 'instructors', expectedSchema['instructors']);
     // AUDIT:Database Schema -> courses
-    reports['courses'] = await checkTable(conn, db, 'courses', (expectedSchema as any)['courses']);
+    reports['courses'] = await checkTable(conn, db, 'courses', expectedSchema['courses']);
     // AUDIT:Database Schema -> course_pricing
-    reports['course_pricing'] = await checkTable(conn, db, 'course_pricing', (expectedSchema as any)['course_pricing']);
+    reports['course_pricing'] = await checkTable(conn, db, 'course_pricing', expectedSchema['course_pricing']);
     // AUDIT:Database Schema -> chapters
-    reports['chapters'] = await checkTable(conn, db, 'chapters', (expectedSchema as any)['chapters']);
+    reports['chapters'] = await checkTable(conn, db, 'chapters', expectedSchema['chapters']);
     // AUDIT:Database Schema -> lessons
-    reports['lessons'] = await checkTable(conn, db, 'lessons', (expectedSchema as any)['lessons']);
+    reports['lessons'] = await checkTable(conn, db, 'lessons', expectedSchema['lessons']);
     // AUDIT:Database Schema -> exercises
-    reports['exercises'] = await checkTable(conn, db, 'exercises', (expectedSchema as any)['exercises']);
+    reports['exercises'] = await checkTable(conn, db, 'exercises', expectedSchema['exercises']);
     // AUDIT:Database Schema -> quizzes
-    reports['quizzes'] = await checkTable(conn, db, 'quizzes', (expectedSchema as any)['quizzes']);
+    reports['quizzes'] = await checkTable(conn, db, 'quizzes', expectedSchema['quizzes']);
     // AUDIT:Database Schema -> user_course_progress
-    reports['user_course_progress'] = await checkTable(conn, db, 'user_course_progress', (expectedSchema as any)['user_course_progress']);
+    reports['user_course_progress'] = await checkTable(conn, db, 'user_course_progress', expectedSchema['user_course_progress']);
     // AUDIT:Database Schema -> user_lesson_progress
-    reports['user_lesson_progress'] = await checkTable(conn, db, 'user_lesson_progress', (expectedSchema as any)['user_lesson_progress']);
+    reports['user_lesson_progress'] = await checkTable(conn, db, 'user_lesson_progress', expectedSchema['user_lesson_progress']);
     // AUDIT:Database Schema -> quiz_attempts
-    reports['quiz_attempts'] = await checkTable(conn, db, 'quiz_attempts', (expectedSchema as any)['quiz_attempts']);
+    reports['quiz_attempts'] = await checkTable(conn, db, 'quiz_attempts', expectedSchema['quiz_attempts']);
     // AUDIT:Database Schema -> exams
-    reports['exams'] = await checkTable(conn, db, 'exams', (expectedSchema as any)['exams']);
+    reports['exams'] = await checkTable(conn, db, 'exams', expectedSchema['exams']);
     // AUDIT:Database Schema -> exam_resources
-    reports['exam_resources'] = await checkTable(conn, db, 'exam_resources', (expectedSchema as any)['exam_resources']);
+    reports['exam_resources'] = await checkTable(conn, db, 'exam_resources', expectedSchema['exam_resources']);
     // AUDIT:Database Schema -> exam_submissions
-    reports['exam_submissions'] = await checkTable(conn, db, 'exam_submissions', (expectedSchema as any)['exam_submissions']);
+    reports['exam_submissions'] = await checkTable(conn, db, 'exam_submissions', expectedSchema['exam_submissions']);
     // AUDIT:Database Schema -> exam_submission_files
-    reports['exam_submission_files'] = await checkTable(conn, db, 'exam_submission_files', (expectedSchema as any)['exam_submission_files']);
+    reports['exam_submission_files'] = await checkTable(conn, db, 'exam_submission_files', expectedSchema['exam_submission_files']);
     // AUDIT:Database Schema -> cart_items
-    reports['cart_items'] = await checkTable(conn, db, 'cart_items', (expectedSchema as any)['cart_items']);
+    reports['cart_items'] = await checkTable(conn, db, 'cart_items', expectedSchema['cart_items']);
     // AUDIT:Database Schema -> orders
-    reports['orders'] = await checkTable(conn, db, 'orders', (expectedSchema as any)['orders']);
+    reports['orders'] = await checkTable(conn, db, 'orders', expectedSchema['orders']);
     // AUDIT:Database Schema -> order_items
-    reports['order_items'] = await checkTable(conn, db, 'order_items', (expectedSchema as any)['order_items']);
+    reports['order_items'] = await checkTable(conn, db, 'order_items', expectedSchema['order_items']);
     // AUDIT:Database Schema -> coupons
-    reports['coupons'] = await checkTable(conn, db, 'coupons', (expectedSchema as any)['coupons']);
+    reports['coupons'] = await checkTable(conn, db, 'coupons', expectedSchema['coupons']);
     // AUDIT:Database Schema -> coupon_usage
-    reports['coupon_usage'] = await checkTable(conn, db, 'coupon_usage', (expectedSchema as any)['coupon_usage']);
+    reports['coupon_usage'] = await checkTable(conn, db, 'coupon_usage', expectedSchema['coupon_usage']);
     // AUDIT:Database Schema -> blog_posts
-    reports['blog_posts'] = await checkTable(conn, db, 'blog_posts', (expectedSchema as any)['blog_posts']);
+    reports['blog_posts'] = await checkTable(conn, db, 'blog_posts', expectedSchema['blog_posts']);
     // AUDIT:Database Schema -> testimonials
-    reports['testimonials'] = await checkTable(conn, db, 'testimonials', (expectedSchema as any)['testimonials']);
+    reports['testimonials'] = await checkTable(conn, db, 'testimonials', expectedSchema['testimonials']);
     // AUDIT:Database Schema -> newsletter_subscribers
-    reports['newsletter_subscribers'] = await checkTable(conn, db, 'newsletter_subscribers', (expectedSchema as any)['newsletter_subscribers']);
+    reports['newsletter_subscribers'] = await checkTable(conn, db, 'newsletter_subscribers', expectedSchema['newsletter_subscribers']);
     // AUDIT:Database Schema -> course_reviews
-    reports['course_reviews'] = await checkTable(conn, db, 'course_reviews', (expectedSchema as any)['course_reviews']);
+    reports['course_reviews'] = await checkTable(conn, db, 'course_reviews', expectedSchema['course_reviews']);
     // AUDIT:Database Schema -> certificates
-    reports['certificates'] = await checkTable(conn, db, 'certificates', (expectedSchema as any)['certificates']);
+    reports['certificates'] = await checkTable(conn, db, 'certificates', expectedSchema['certificates']);
     // AUDIT:Database Schema -> notifications
-    reports['notifications'] = await checkTable(conn, db, 'notifications', (expectedSchema as any)['notifications']);
+    reports['notifications'] = await checkTable(conn, db, 'notifications', expectedSchema['notifications']);
     // AUDIT:Database Schema -> email_logs
-    reports['email_logs'] = await checkTable(conn, db, 'email_logs', (expectedSchema as any)['email_logs']);
+    reports['email_logs'] = await checkTable(conn, db, 'email_logs', expectedSchema['email_logs']);
     await conn.end();
   } catch (err: any) {
     console.error('DB connection failed', err);

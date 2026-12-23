@@ -1,7 +1,7 @@
-import mysql from 'mysql2/promise';
+import mysql, { type Pool } from 'mysql2/promise';
 import 'dotenv/config';
 
-let pool : any ;
+let pool: Pool;
 
 if (process.env.DATABASE_URL) {
   // Connexion via URL complète (Railway, Heroku, etc.)
