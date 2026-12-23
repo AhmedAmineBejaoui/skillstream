@@ -20,7 +20,7 @@ export class AuthService {
 
     const [result] = await pool.query<ResultSetHeader>(
       'INSERT INTO users (public_id, first_name, last_name, email, phone, age, password_hash, role) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [publicId, data.firstName, data.lastName, data.email, data.phone ?? null, data.age ?? null, passwordHash, data.role || 'student']
+      [publicId, data.firstName, data.lastName, data.email, data.phone ?? null, data.age ?? null, passwordHash, 'student']
     );
 
     const [rows] = await pool.query<any>('SELECT * FROM users WHERE id = ?', [(result as ResultSetHeader).insertId]);

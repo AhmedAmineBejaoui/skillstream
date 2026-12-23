@@ -65,14 +65,17 @@ export const ordersService = {
     };
   },
 
-  async confirmPayment(orderId: number) {
-    const [[order]] = await pool.query<any[]>(`SELECT * FROM orders WHERE id = ?`, [orderId]);
+  async confirmPayment(userId: number, orderId: number) {
+    if (!Number.isSafeInteger(orderId) || orderId < 1) {
+      throw new ApiError(400, ERROR_CODES.VALIDATION_ERROR, 'Invalid order ID');
+    }
+    const [[order]] = await pool.query<any[]>(`SELECT * FROM orders WHERE id = ? AND user_id = ?`, [orderId, userId]);
     if (!order) {
       throw new ApiError(404, ERROR_CODES.VALIDATION_ERROR, 'Order not found');
     }
     const intent = await retrievePaymentIntent(order.payment_transaction_id);
     if (intent.status === 'succeeded') {
-      await pool.query(`UPDATE orders SET payment_status = 'completed' WHERE id = ?`, [orderId]);
+      await pool.query(`UPDATE orders SET payment_status = 'completed' WHERE id = ? AND user_id = ?`, [orderId, userId]);
       const coupon = pendingCoupons.get(orderId);
       if (coupon) {
         await pool.query(

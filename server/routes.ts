@@ -6,7 +6,8 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import path from 'path';
 import swaggerUi from 'swagger-ui-express';
-import { authenticate } from './middleware/auth';
+import { authenticate, authorize } from './middleware/auth';
+import { safeRoute } from './middleware/request-log';
 import { validate } from './middleware/validation';
 import { errorHandler } from './middleware/error';
 import { authService } from './services/auth.service';
@@ -49,7 +50,7 @@ const authLimiter = rateLimit({
         message: 'Too many authentication attempts, please try again later',
         details: null,
         timestamp: new Date().toISOString(),
-        path: req.originalUrl
+        path: safeRoute(req)
       }
     });
   }
@@ -66,7 +67,7 @@ const generalLimiter = rateLimit({
         message: 'Too many requests, please try again later',
         details: null,
         timestamp: new Date().toISOString(),
-        path: req.originalUrl
+        path: safeRoute(req)
       }
     });
   }
@@ -374,7 +375,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/orders/:orderId/confirm-payment', authenticate, async (req, res, next) => {
     try {
 
-      const order = await ordersService.confirmPayment(Number(req.params.orderId));
+      const order = await ordersService.confirmPayment(req.user!.id, Number(req.params.orderId));
       res.json({
         success: true,
         message: 'Payment confirmed and courses enrolled',
@@ -391,7 +392,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ success: true, data: { posts: contentService.getPosts() } });
   });
 
-  app.post('/api/blog', validate(blogPostSchema), (req, res) => {
+  app.post('/api/blog', authenticate, authorize(['admin']), validate(blogPostSchema), (req, res) => {
     const post = contentService.addPost(req.body);
     res.status(201).json({ success: true, data: { post } });
   });
@@ -427,7 +428,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ success: true, data: { subscriber } });
   });
 
-  app.post('/api/newsletter/campaign', validate(newsletterCampaignSchema), async (req, res) => {
+  app.post('/api/newsletter/campaign', authenticate, authorize(['admin']), validate(newsletterCampaignSchema), async (req, res) => {
     const sent = await newsletterService.sendCampaign(req.body);
     res.json({ success: true, data: { sent } });
   });
